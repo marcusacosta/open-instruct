@@ -1,0 +1,180 @@
+{
+  "protocol": "knowledge-work-grpo-safety-net-v3-matched-followup-v2",
+  "supersedes": {
+    "protocol_sha256": "3e0542060c325072491ea7b58565efd684c638279fbc31cb7d0ffe3a2cc8ca22",
+    "results": "/results/followup-v1"
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": "deterministic four-row sales analytics; retrieve, calculate, submit",
+  "feasibility_task_seeds": [
+    42000,
+    42001,
+    42002,
+    42003,
+    42004,
+    42005,
+    42006,
+    42007
+  ],
+  "train_task_seeds": [
+    43000,
+    43001,
+    43002,
+    43003,
+    43004,
+    43005,
+    43006,
+    43007
+  ],
+  "evaluation_task_seeds": [
+    51000,
+    51001,
+    51002,
+    51003,
+    51004,
+    51005,
+    51006,
+    51007,
+    51008,
+    51009,
+    51010,
+    51011,
+    51012,
+    51013,
+    51014,
+    51015
+  ],
+  "cohort_policy": "Fresh fixed cohorts. Feasibility, training, and evaluation datasets are pairwise content-disjoint. V2 artifacts are immutable and ineligible.",
+  "training": {
+    "arms": [
+      "baseline_grpo",
+      "safety_net_v3"
+    ],
+    "updates_per_arm": 8,
+    "responses_per_group": 4,
+    "sampling_temperature": 0.7,
+    "max_environment_turns": 6,
+    "reserved_submission_turn": 6,
+    "max_sampled_tokens_per_tool_response": 48,
+    "max_context_tokens": 2048,
+    "generation_and_learning": "single Transformers model; uncached full-prefix forward; FP32 temperature scaling and log-softmax",
+    "loss": "open_instruct.grpo_utils DAPO GRPO loss, clip 0.2, token mean",
+    "optimizer": {
+      "name": "AdamW",
+      "learning_rate": 1e-05,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "gradient_clip_norm": 1.0
+    },
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ],
+      "base_frozen": true
+    },
+    "checkpointing": "atomic complete four-response group files; atomic adapter/AdamW/RNG checkpoint after every optimizer update; fixed per-attempt sampling seeds"
+  },
+  "environment_rewards": {
+    "correct_terminal_submission": 10,
+    "incorrect_or_capped_episode": 0,
+    "intermediate": 0
+  },
+  "milestones": [
+    "fraction of unique task-required row IDs observed in trusted retrieve-tool results; accumulated by set union",
+    "correct operation and operands produce the ground-truth result; requires all required rows in the current retrieved result and full retrieval fraction"
+  ],
+  "submission_protocol": "Turns 1-5 permit retrieval/calculation; only turn 6 permits submit. The unchanged decoder and strict JSON parser process the final numeric submission. Early submit and non-submit final actions are rejected without reward.",
+  "safety_net_v3": {
+    "implementation": "open_instruct.incorrect_signal_recovery.apply_incorrect_signal_recovery",
+    "configuration": {
+      "recover_all_incorrect": true,
+      "refine_mixed": false,
+      "lambda_requested": 10.0,
+      "rho": 0.75,
+      "recovery_scale": 2.0,
+      "invalid_prediction_policy": "exclude"
+    },
+    "ground_truth": "deterministic task answer",
+    "scope": "replay signal is enabled only for complete all-incorrect groups; mixed groups retain binary GRPO advantages"
+  },
+  "qualification": {
+    "initial_policy_groups": 8,
+    "attempts": 32,
+    "minimum_terminal_successes": 1,
+    "minimum_mixed_groups": 1,
+    "minimum_all_incorrect_groups_with_verified_milestone_contrast_and_nonzero_v3_advantages": 1,
+    "parity_thresholds": {
+      "mean_absolute_logprob_error": 0.05,
+      "maximum_absolute_logprob_error": 0.25
+    },
+    "optimizer_gate": "one finite nonzero isolated update for each arm from identical initial adapter weights; discard updates",
+    "held_out_evaluation": "16 deterministic tasks with disjoint generated datasets"
+  },
+  "research_experiment": {
+    "single_seed": 20261210,
+    "matched_rollouts": "8 groups x 4 responses per arm",
+    "matched_optimizer_updates": 8,
+    "evaluation_tasks_per_arm": 16,
+    "pretraining_evaluation_required": true
+  },
+  "cohort_dataset_sha256": {
+    "feasibility": [
+      "a823d7fb0844a699884af64e9d6a605f7b2df73ab95c0ca6fa7e8372a4ee6823",
+      "3ff871323c34234efdda42c3b464415c2580ccbc21b72b7c87cdad9498c9ca21",
+      "79467486d3b05389104800d14f45a9219f4719baf01a7e8b5fa53ceee20808d3",
+      "e5d6fa1b4378a70a7ae322189542f3b816b6e78d774fb0c2ecad350956dd7064",
+      "10edb4262908e2e86fb63177c5b5594173d4084387090fb1d2ada2e47bbcd285",
+      "0522e6e4d7c19820aa612948e7413d553f82ab2e96dc6e7979c46fc1dfd771df",
+      "038d855369c662838d35ce127c38b87d069260a199cea3ce57c0c02956a95482",
+      "c226a8773f03d8b3bb77a6e253ce51ec83ec088699045e68e81bcbbae4fc1912"
+    ],
+    "training": [
+      "25ed546d9515b1c5c655cbef0f456f46bb27350395e45652ac2a40ba70d6adbb",
+      "5dda10a30cafc07150d6748fa754a085f67057683e6d1bbd5413c632ec7bebe2",
+      "43039b60f24c13de1d25a45d90034877622f222f6439ee6576887625e428d76a",
+      "2e5ff75676efac10959c55da85e444546ac9d6b762f67db1f48867ebfd79152c",
+      "35c40c37651803840afb2a9696aed227714f08a084290f9ae6183c5f01e89f91",
+      "4997fbf1df5604a11b2c48e29a48f087281ece39cb2b4f3974a792fa0873a168",
+      "c59c0d69d9a7609b888a14bbfc82be0348b666fc9ac43c6c2e2aa1e4893e53a5",
+      "727c3639861a1aba877a8c1d7c7091c6039a199fb0fdd08382af19e3a58e8933"
+    ],
+    "evaluation": [
+      "b90c913e7f2f9edaf19011bdc990bc55f0614b307b6933f8996e43ffe10f80b6",
+      "3a107ca0f25d771885417da3a7bc00872bbfcd9bb4d5306552a2460f30e05036",
+      "d1dd5a8835b944ee977fd5045b1f4df5a797ecdc8fde52c320564aeba0a8fd15",
+      "0e6e8c581b094bd9bf451506eb833ac8e4318158418abd4b924849e83b1eb2e0",
+      "680e155667b09409a11efb1cf877c7482220a473615d14ce0bb790a76b6391c1",
+      "2252f61ca786054713177fb1fc1379a7491015b452a0697ea254c5740a7a3047",
+      "43fc3e5a7971c85fbcb6f15a99e4a6dbbc98dad78362536f16f0493bad08578e",
+      "c8c96b504f3f846399beba9183a48fec737489348e285fbbf7e862719bcdb629",
+      "873adf6967c47401f4a51b997fe20ce7546dd5c96dc63ed3526f435546960167",
+      "b501d5216874da509440a5e1f90d6165ca888c3eca1db57e22e1c9a9c6d2c21c",
+      "9d140dec05b139910fc3f2c08c09a491a1f45e6a9a7fe70e824c9c95a19a2e5b",
+      "85ac278907993275b38a7dfb21f3c8015d33be18ef096f58550ad097babceac2",
+      "2e2648b6a1b32ce55b18dba5f8db8f5709cf01b092227c185cb13360dd72c814",
+      "56e40271ef4a6c291aa1e5199d6f071a3f03a3b042e43c864410dfe70111776c",
+      "0cebd71b88523abd89c0aecf68a552b8cdcdc42a98b7191e2afa338a161ecc72",
+      "7c6a864a0d234e2692737ed7dcfaac80a9b9211bf23ebe7d3301e91369d9c16f"
+    ]
+  },
+  "prompt_submission_instruction": "The answer field must contain only a single scalar number or numeric string. Do not place objects, arrays, calculation arguments, tool-output JSON, labels, or explanations inside the answer field.",
+  "pretraining_evaluation": {
+    "tasks": "the 16 frozen evaluation tasks",
+    "decoding": "greedy, same prompt and generation settings as post-training evaluation",
+    "record": "per-task prediction, reward, retrieved fraction, calculation verification, numeric error, protocol/model/cohort hashes"
+  }
+}

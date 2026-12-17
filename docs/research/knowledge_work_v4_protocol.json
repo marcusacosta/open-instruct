@@ -1,0 +1,15 @@
+{
+  "protocol": "knowledge-work-grpo-safety-net-v4",
+  "parent_protocol_sha256": "f28ee6d2f5b8deb22875ec4bb7ad9d4a6cde457c2b1de96971959ec3b92d16cb",
+  "arms": {"baseline": "vanilla GRPO", "v3": "GRPO + V4 (inherited trainer artifact key)"},
+  "training_seeds": [54000, 54040],
+  "development_seeds": [55000, 55016],
+  "evaluation_seeds": [56000, 56064],
+  "seed_range_convention": "start inclusive, stop exclusive",
+  "calculation_weight": 0.5,
+  "recovery_strength": 0.25,
+  "mixed_group_cap": "For each positive centered adjustment, cap the shared scale at half the distance from the original incorrect advantage to zero, divided by that centered adjustment.",
+  "recovery": "Center verified progress within the incorrect subset. Recover all-incorrect and mixed groups with at least two incorrect responses and nonzero verified progress contrast. Numeric submission validity does not affect eligibility.",
+  "gates": "Inherit G1/G2/G3 at 8/20/40 cumulative updates, numerical parity and stability, paired development harm, budget, and final holdout access. G2 exposure requires two distinct activated groups with nonzero recovery, recovery gradient, and update gradient.",
+  "resource_limits": "Inherit one L4, 13 cumulative hours, 170496 sampled tokens, zero retries, and 15 USD projected budget."
+}

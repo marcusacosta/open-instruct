@@ -1,0 +1,175 @@
+{
+  "protocol": "knowledge-work-grpo-safety-net-v3-minimal-poc-v2",
+  "supersedes": {
+    "protocol_path": "docs/research/knowledge_work_v3_protocol.json",
+    "protocol_sha256": "871ce5f179e4c6d4b2f5cfd1d6bac14c54c4d16123eb3b82bf13563996366bb6",
+    "feasibility_artifact": "knowledge-work-v3-poc:/results/feasibility-v1/feasibility-result.json"
+  },
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": "deterministic four-row sales analytics; retrieve, calculate, submit",
+  "feasibility_task_seeds": [
+    20000,
+    20001,
+    20002,
+    20003,
+    20004,
+    20005,
+    20006,
+    20007
+  ],
+  "train_task_seeds": [
+    21000,
+    21001,
+    21002,
+    21003,
+    21004,
+    21005,
+    21006,
+    21007
+  ],
+  "evaluation_task_seeds": [
+    30000,
+    30001,
+    30002,
+    30003,
+    30004,
+    30005,
+    30006,
+    30007,
+    30008,
+    30009,
+    30010,
+    30011,
+    30012,
+    30013,
+    30014,
+    30015
+  ],
+  "cohort_policy": "All three cohorts are fixed and content-disjoint; no archived trajectory is eligible as qualification evidence.",
+  "training": {
+    "arms": [
+      "baseline_grpo",
+      "safety_net_v3"
+    ],
+    "updates_per_arm": 8,
+    "responses_per_group": 4,
+    "sampling_temperature": 0.7,
+    "max_environment_turns": 6,
+    "reserved_submission_turn": 6,
+    "max_sampled_tokens_per_tool_response": 48,
+    "max_context_tokens": 2048,
+    "generation_and_learning": "single Transformers model; uncached full-prefix forward; FP32 temperature scaling and log-softmax",
+    "loss": "open_instruct.grpo_utils DAPO GRPO loss, clip 0.2, token mean",
+    "optimizer": {
+      "name": "AdamW",
+      "learning_rate": 1e-05,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-08,
+      "weight_decay": 0.0,
+      "gradient_clip_norm": 1.0
+    },
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "targets": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj"
+      ],
+      "base_frozen": true
+    },
+    "checkpointing": "atomic complete four-response group files; atomic adapter/AdamW/RNG checkpoint after every optimizer update; fixed per-attempt sampling seeds"
+  },
+  "environment_rewards": {
+    "correct_terminal_submission": 10,
+    "incorrect_or_capped_episode": 0,
+    "intermediate": 0
+  },
+  "milestones": [
+    "fraction of unique task-required row IDs observed in trusted retrieve-tool results; accumulated by set union",
+    "correct operation and operands produce the ground-truth result; requires all required rows in the current retrieved result and full retrieval fraction"
+  ],
+  "submission_protocol": "Turns 1-5 permit retrieval/calculation; only turn 6 permits submit. The unchanged decoder and strict JSON parser process the final numeric submission. Early submit and non-submit final actions are rejected without reward.",
+  "safety_net_v3": {
+    "implementation": "open_instruct.incorrect_signal_recovery.apply_incorrect_signal_recovery",
+    "configuration": {
+      "recover_all_incorrect": true,
+      "refine_mixed": false,
+      "lambda_requested": 10.0,
+      "rho": 0.75,
+      "recovery_scale": 2.0,
+      "invalid_prediction_policy": "exclude"
+    },
+    "ground_truth": "deterministic task answer",
+    "scope": "replay signal is enabled only for complete all-incorrect groups; mixed groups retain binary GRPO advantages"
+  },
+  "qualification": {
+    "initial_policy_groups": 8,
+    "attempts": 32,
+    "minimum_terminal_successes": 1,
+    "minimum_mixed_groups": 1,
+    "minimum_all_incorrect_groups_with_verified_milestone_contrast_and_nonzero_v3_advantages": 1,
+    "parity_thresholds": {
+      "mean_absolute_logprob_error": 0.05,
+      "maximum_absolute_logprob_error": 0.25
+    },
+    "optimizer_gate": "one finite nonzero isolated update for each arm from identical initial adapter weights; discard updates",
+    "held_out_evaluation": "16 deterministic tasks with disjoint generated datasets"
+  },
+  "research_experiment": {
+    "single_seed": 20261209,
+    "matched_rollouts": "8 groups x 4 responses per arm",
+    "matched_optimizer_updates": 8,
+    "evaluation_tasks_per_arm": 16,
+    "no_training_before_qualification": true
+  },
+  "cohort_dataset_sha256": {
+    "feasibility": [
+      "936b988e2ddab2909d6a2ac0fcf902ff786cc875a4f82a054f1d0e3bcc11ddf7",
+      "13d1cc4ee5f44cccde4e0f79e18916abef3d9dc7a03c7ab0f1e08375a0ce0a9e",
+      "d92e94a430621df4942155d14ae50cebf4b2124b437143c959fd777314549787",
+      "1da12b267116d0e60a53c14118f32bc469e18862ce39ed7e1dd79829da76bffc",
+      "c25500af11dce80a1291d5301c9e39ae1bdb4ed985f0aff3e16580d169ed22cd",
+      "de4adf5399f14af07bb097e32dd16b743c141baff1c9361bc0d747d1275d98d6",
+      "56d5ba39c2eb07a33bc1e9e208efc6d86174956ab453fee8ded88444869b0255",
+      "1659902ad3e14b964ff8a19d0ad00defd52240405b8f2f331aee8665e9a8b41e"
+    ],
+    "training": [
+      "cfc0f595a84437a21876f0ad97862feba91b21dd8f427b006f6e4aa76bf0fd90",
+      "9b6ade6daf1870a5d6ad850f1c6255d688e9a7b2d5fb4a29b842cec44dbe9d66",
+      "1fbcf4489ca79f28a54dfcd111ce18b17c32a8600a87044d98e44dca0184612e",
+      "71c7cc65ff97f0dcd9d786460a0ccd9736fba34cc39d78363c5dc62a0ae6a659",
+      "d477ccb31cc170abc1d1ea4c6cd111720e45d81245cd49e227d63701f8dff6e9",
+      "3ed1541fbc13b2e15ee07f68718db02b72763c0101a6380aea74f5a293fe982e",
+      "29e46b04933be88333db07f7f8aa7906ab92998cd4ae17f8d32e8697cd820e5b",
+      "6104a07763d0ec9ba013b4e067e638dddedc805db89e206884c21aba417dda6d"
+    ],
+    "evaluation": [
+      "21ca667e208687f16753941e9325c64c82530ccef4def455709613a93661ebe4",
+      "62c732526fca6eea9aabbfdd020024e856241c88018baece42c6a8b201f451a3",
+      "04dbe39bb913546c435db10777625b296566ef0e9f79598a42f1a0851bfb1363",
+      "07bb171659fc1e55b481bb299e8499429371d259e6641cb06477d455116eaaf1",
+      "521a65cf698a33c7f1d80b46cfc233d8b062b7bcf1bf94a7a1303993147c5956",
+      "4874816d17503a918e2e7523bda15949557ec3097659e91e3230a4f0c0f1a75f",
+      "c3d88cb0161e8cc56d19cd3f362727841b9b80198a65eb730728d0c7f2aad2d4",
+      "53c68147cf1dfc0c1c746257353d9dd50a3dd60140db8e947ca7c5961c3ec539",
+      "6fdb433b7dab801b0fb5a5d94a6da0cfcf57828c3e44bc3adeac7330a6e0e978",
+      "3a3ab030af6410a7b770cd14a9df3a60ffafe52649b4bb9929849670a7ae376b",
+      "0b4927bfb10f9520f7ee6866e77f193b25efa1ce20bd0f45cd18fbd67b2b7078",
+      "eb0b4313206c4683b28f228bee34dc18a9574914aa9b3054c99911a9add0bf92",
+      "865d88c4a83e757eb39a4b95825393e5ed3e782e35a0f0a067d2ed188d1ddf9c",
+      "07534c0be46cc9502d8f26ccbf4124105b3d534f418112ea3fd6129f173dd378",
+      "ea6a9ef809f56ceb93ce4514a5895e9e0f8a28844dcd0b088263a77a959a1b97",
+      "de041cb0f0bad3a588992b6e11c8b36ec13bf494250f048ea5da3333c29b35d0"
+    ]
+  }
+}

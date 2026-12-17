@@ -1,0 +1,47 @@
+{
+  "protocol": "knowledge-work-grpo-safety-net-v3-minimal-poc-v1",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": "deterministic four-row sales analytics; retrieve, calculate, submit",
+  "train_task_seeds": [0, 1, 2, 3, 4, 5, 6, 7],
+  "evaluation_task_seeds": [10000, 10001, 10002, 10003, 10004, 10005, 10006, 10007, 10008, 10009, 10010, 10011, 10012, 10013, 10014, 10015],
+  "training": {
+    "arms": ["baseline_grpo", "safety_net_v3"],
+    "updates_per_arm": 8,
+    "responses_per_group": 4,
+    "sampling_temperature": 0.7,
+    "max_environment_turns": 6,
+    "max_sampled_tokens_per_tool_response": 48,
+    "max_context_tokens": 2048,
+    "generation_and_learning": "single Transformers model; uncached full-prefix forward; FP32 temperature scaling and log-softmax",
+    "loss": "open_instruct.grpo_utils DAPO GRPO loss, clip 0.2, token mean",
+    "optimizer": {"name": "AdamW", "learning_rate": 0.00001, "betas": [0.9, 0.999], "epsilon": 1e-8, "weight_decay": 0.0, "gradient_clip_norm": 1.0},
+    "lora": {"rank": 8, "alpha": 16, "dropout": 0.0, "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], "base_frozen": true},
+    "checkpointing": "atomic complete four-response group files; atomic adapter/AdamW/RNG checkpoint after every optimizer update; fixed per-attempt sampling seeds"
+  },
+  "environment_rewards": {"correct_terminal_submission": 10, "incorrect_or_capped_episode": 0, "intermediate": 0},
+  "milestones": ["exact relevant row set retrieved", "correct operation and operands produce the ground-truth result"],
+  "safety_net_v3": {
+    "implementation": "open_instruct.incorrect_signal_recovery.apply_incorrect_signal_recovery",
+    "configuration": {"recover_all_incorrect": true, "refine_mixed": false, "lambda_requested": 10.0, "rho": 0.75, "recovery_scale": 2.0, "invalid_prediction_policy": "exclude"},
+    "ground_truth": "deterministic task answer",
+    "scope": "replay signal is enabled only for complete all-incorrect groups; mixed groups retain binary GRPO advantages"
+  },
+  "qualification": {
+    "initial_policy_groups": 8,
+    "attempts": 32,
+    "minimum_terminal_successes": 1,
+    "minimum_mixed_groups": 1,
+    "minimum_all_incorrect_groups_with_verified_milestone_contrast_and_nonzero_v3_advantages": 1,
+    "parity_thresholds": {"mean_absolute_logprob_error": 0.05, "maximum_absolute_logprob_error": 0.25},
+    "optimizer_gate": "one finite nonzero isolated update for each arm from identical initial adapter weights; discard updates",
+    "held_out_evaluation": "16 deterministic tasks with disjoint generated datasets"
+  },
+  "research_experiment": {
+    "single_seed": 20261208,
+    "matched_rollouts": "8 groups x 4 responses per arm",
+    "matched_optimizer_updates": 8,
+    "evaluation_tasks_per_arm": 16,
+    "no_training_before_qualification": true
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "protocol": "knowledge-work-lce-regional-v1",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": {
+    "implementation": "open_instruct.knowledge_work_lce_redesign.ProjectedAnalysisEnv",
+    "early_submission": "Requires verified calculation",
+    "retrieval_projection": "optional nonempty columns list limits displayed fields; row IDs and underlying retrieved rows remain intact",
+    "prompt": "neutral syntax instructions; no efficiency hints or retrieval preferences",
+    "terminal_reward": "existing binary numeric verifier: 10 correct, 0 otherwise",
+    "milestones": "existing trusted retrieval/calculation verifier, unchanged",
+    "fingerprint_sha256": "792c3f572be163483a1a2393dbb62149aca2518d40c576fe3db9383263af8ffd"
+  },
+  "arms": {
+    "SOL": "C_i = sum of sampled output tokens O_it",
+    "LCE": "C_i = sum of rendered input tokens I_it plus sampled output tokens O_it"
+  },
+  "reward": "For a group with at least one correct response: R_i = 10*c_i*(1 - 0.1*(1 - C*/C_i)), where C* is minimum cost among correct siblings; for all-incorrect groups retain binary zero rewards.",
+  "eta": 0.1,
+  "training": {
+    "groups_per_arm": 24,
+    "responses_per_group": 4,
+    "gates_cumulative_groups_per_arm": {
+      "G1": 8,
+      "G3": 24
+    },
+    "optimizer": "Existing LoRA, AdamW, response-mean standard GRPO loss; identical settings and initialization across arms.",
+    "sampling": "Same deterministic task and per-attempt seeds in both arms; no retries or replacements.",
+    "resumption": "Atomic complete-group files and adapter/AdamW/RNG checkpoints; resume only at completed four-response group/update boundaries.",
+    "loss": "Existing clipped GRPO response-mean loss, unchanged; no DAPO or additional optimization mechanism.",
+    "lora": {
+      "rank": 8,
+      "alpha": 16,
+      "dropout": 0.0,
+      "initialization_seed": 20261208
+    },
+    "adamw": {
+      "learning_rate": 1e-05,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "epsilon": 1e-08,
+      "weight_decay": 0.0
+    },
+    "sampling_details": {
+      "temperature": 0.7,
+      "per_turn_sampled_token_limit": 48,
+      "attempt_seed_formula": "42 + task_seed * 4096 + attempt_index * 256"
+    }
+  },
+  "cohorts": {
+    "qualification": {
+      "seeds": [
+        65000,
+        65001,
+        65004,
+        65005,
+        65008,
+        65009,
+        65012,
+        65013
+      ],
+      "tasks_per_family": 4,
+      "ordered_dataset_fingerprints_sha256": "dd205fe3e7ef194fd8915ca546c6b97cf67a29dc9bde419c2aff91da7ecf40f3"
+    },
+    "training": {
+      "seeds": [
+        66000,
+        66001,
+        66004,
+        66005,
+        66008,
+        66009,
+        66012,
+        66013,
+        66016,
+        66017,
+        66020,
+        66021,
+        66024,
+        66025,
+        66028,
+        66029,
+        66032,
+        66033,
+        66036,
+        66037,
+        66040,
+        66041,
+        66044,
+        66045
+      ],
+      "tasks_per_family": 12,
+      "ordered_dataset_fingerprints_sha256": "e96d677cd66aa6a4584a73df1467dffd7d491a454e596ee42830aafad759fb55"
+    },
+    "development": {
+      "seeds": [
+        67000,
+        67001,
+        67004,
+        67005,
+        67008,
+        67009,
+        67012,
+        67013
+      ],
+      "tasks_per_family": 4,
+      "ordered_dataset_fingerprints_sha256": "31a9293a442f1d07d163aa196e9426286611bbbf923b06b1f41e910254174153"
+    },
+    "holdout": {
+      "seeds": [
+        68000,
+        68001,
+        68004,
+        68005,
+        68008,
+        68009,
+        68012,
+        68013,
+        68016,
+        68017,
+        68020,
+        68021,
+        68024,
+        68025,
+        68028,
+        68029,
+        68032,
+        68033,
+        68036,
+        68037,
+        68040,
+        68041,
+        68044,
+        68045,
+        68048,
+        68049,
+        68052,
+        68053,
+        68056,
+        68057,
+        68060,
+        68061
+      ],
+      "tasks_per_family": 16,
+      "ordered_dataset_fingerprints_sha256": "e44ab04169dcd008a3fc6521b20caf1f833ad7779276addc46043509d1a520b1"
+    }
+  },
+  "evaluation": {
+    "decoding": "Greedy, identical paired task seeds and prompt/environment settings.",
+    "metrics": [
+      "accuracy",
+      "per-family accuracy",
+      "input tokens",
+      "sampled output tokens",
+      "total inference tokens",
+      "tokens per correct task including failed-task tokens",
+      "retrieval coverage",
+      "calculation completion",
+      "paired outcomes"
+    ],
+    "interpretation": "One training seed per arm; development results are feasibility/harm diagnostics, not efficacy evidence.",
+    "practical_reduction": 0.05,
+    "strong_reduction": 0.1,
+    "accuracy_safeguards": "LCE correct count >= SOL and >= initial minus one",
+    "statistics": "10000 family-stratified paired percentile bootstrap draws, seed 20261209, and exact McNemar test.",
+    "heldout": "Only after both arms complete update 24."
+  },
+  "limits": {
+    "gpu": "L4",
+    "per_invocation_timeout_seconds": 18000,
+    "cumulative_runtime_seconds": 18000,
+    "retries": 0,
+    "max_turns_per_episode": 6,
+    "context_tokens": 2048,
+    "max_sampled_tokens_per_turn": 48,
+    "max_sampled_output_tokens": 99072,
+    "derivation": "344 episodes including 32 fresh qualification attempts, 192 training attempts and 120 evaluations, each capped at 288 sampled tokens."
+  },
+  "runtime_estimate": {
+    "historical_seconds_per_episode": 20.883333333333333,
+    "projection_multiplier": 1.5,
+    "future_stage_startup_reserve_seconds": 600,
+    "planned_full_experiment_seconds": 12000,
+    "planning_estimated_compute_usd": 3.32,
+    "basis": "Historical per-episode throughput with startup and persistence allowance."
+  },
+  "result_namespace": "/results/knowledge-work-lce-regional-v1",
+  "historical_namespace_preserved": "/results/knowledge-work-lce-v2",
+  "stages": {
+    "qualification": "32 inference-only attempts",
+    "G1": "8 updates per arm, development only. Require two nonzero updates per arm, two contrast groups, one reversal, parity and intact checkpoints. Stop on 3+ SOL-only and zero LCE-only wins or projected cap violation.",
+    "G2": "24 cumulative updates per arm. Evaluate held-out cohort only after both arms complete. Internally uses the final G3 runner slot."
+  },
+  "full_qualification_criteria": {
+    "minimum_successful_tasks": 4,
+    "minimum_successful_trajectories": 8,
+    "minimum_complete_retrieval_trajectories": 16,
+    "minimum_broad_retrieval_actions": 2,
+    "minimum_targeted_retrieval_actions": 2,
+    "minimum_retrieval_families": 2,
+    "minimum_cost_spread_groups": 2,
+    "minimum_successful_cost_spread_fraction": 0.05,
+    "minimum_objective_contrast_groups": 2,
+    "minimum_normalized_advantage_difference": 0.01,
+    "minimum_successful_sibling_ranking_reversals": 1
+  }
+}

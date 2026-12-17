@@ -1,0 +1,19 @@
+{
+  "protocol": "knowledge-work-sol-lce-three-gates-v2",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "training_seeds": [57000, 57016],
+  "development_seeds": [59000, 59008],
+  "evaluation_seeds": [60000, 60032],
+  "seed_range_convention": "start inclusive, stop exclusive",
+  "arms": {"sol": "sampled output tokens", "lce": "rendered input plus sampled output tokens"},
+  "reward": "10*c*(1-eta*(1-min_success_cost/cost)); incorrect rewards zero",
+  "eta": 0.1,
+  "groups_per_arm": 16,
+  "gates": {"G1": 4, "G2": 8, "G3": 16},
+  "responses_per_group": 4,
+  "settings": "Existing knowledge-work prompts, binary verifier, attempt seeds, LoRA, AdamW, and population-standardized group advantages. Standard GRPO response mean of sampled-token means with the existing symmetric 0.2 clipping and no KL term. Match initial adapter.",
+  "evaluation": "Greedy initial policy on eight development and 32 holdout tasks. Persist initial holdout privately and exclude it from G1/G2 reports. Evaluate both arms on development at G1/G2 and on holdout at G3. Final paired family-stratified bootstrap intervals are exploratory. Include failed attempts in token numerator.",
+  "limits": {"gpu": "L4", "timeout_seconds": 21600, "retries": 0, "sampled_output_tokens": 76032},
+  "namespace": "/results/knowledge-work-lce-v2"
+}

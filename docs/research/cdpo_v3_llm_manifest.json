@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "arms": [
+    "reinforce",
+    "scalar",
+    "grpo",
+    "cdpo"
+  ],
+  "training": [
+    44000,
+    44001,
+    44002,
+    44003,
+    44004,
+    44005,
+    44006,
+    44007,
+    44008,
+    44009,
+    44010,
+    44011,
+    44012,
+    44013,
+    44014,
+    44015
+  ],
+  "heldout": [
+    52000,
+    52001,
+    52002,
+    52003,
+    52004,
+    52005,
+    52006,
+    52007,
+    52008,
+    52009,
+    52010,
+    52011,
+    52012,
+    52013,
+    52014,
+    52015
+  ],
+  "ceilings": [
+    2048,
+    4096
+  ],
+  "group_size": 4,
+  "passes": 2,
+  "paired_seed": 0,
+  "alpha": 0.05,
+  "beta": 0.05,
+  "target_gain": 0.0625,
+  "wall_seconds": 8000,
+  "unit_margin": 180,
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "lora": {
+    "rank": 8,
+    "alpha": 16,
+    "dropout": 0.0
+  },
+  "lora_seed": 20261208,
+  "optimizer": {
+    "lr": 1e-05,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "eps": 1e-08,
+    "weight_decay": 0.0
+  },
+  "protocol": "f28ee6d2f5b8deb22875ec4bb7ad9d4a6cde457c2b1de96971959ec3b92d16cb",
+  "action_tokens": 48,
+  "turns": 6,
+  "actor_prompt_sha256": "854c84b3a6326251600ffcc67b8c1d95e7d6155ec5324dcb6c9e53bb89d3734b",
+  "evidence": "verified environment replay, acquisition only",
+  "analysis": "exploratory; one held-out task; checkpoint-based targets; common budget ceilings"
+}

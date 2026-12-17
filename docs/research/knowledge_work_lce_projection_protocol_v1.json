@@ -1,0 +1,101 @@
+{
+  "protocol": "knowledge-work-sol-lce-projection-staged-v1",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": {
+    "implementation": "open_instruct.knowledge_work_lce_redesign.ProjectedAnalysisEnv",
+    "early_submission": "any valid numeric submit ends the episode within at most six decoder turns",
+    "retrieval_projection": "optional nonempty columns list limits displayed fields; row IDs and underlying retrieved rows remain intact",
+    "prompt": "neutral syntax instructions; no efficiency hints or retrieval preferences",
+    "terminal_reward": "existing binary numeric verifier: 10 correct, 0 otherwise",
+    "milestones": "existing trusted retrieval/calculation verifier, unchanged"
+  },
+  "arms": {
+    "SOL": "C_i = sum of sampled output tokens O_it",
+    "LCE": "C_i = sum of rendered input tokens I_it plus sampled output tokens O_it"
+  },
+  "reward": "For a group with at least one correct response: R_i = 10*c_i*(1 - 0.1*(1 - C*/C_i)), where C* is minimum cost among correct siblings; for all-incorrect groups retain binary zero rewards.",
+  "eta": 0.1,
+  "training": {
+    "groups_per_arm": 16,
+    "responses_per_group": 4,
+    "gates_cumulative_groups_per_arm": {"G1": 4, "G2": 8, "G3": 16},
+    "optimizer": "Existing LoRA, AdamW, response-mean standard GRPO loss; identical settings and initialization across arms.",
+    "sampling": "Same deterministic task and per-attempt seeds in both arms; no retries or replacements.",
+    "resumption": "Atomic complete-group files and adapter/AdamW/RNG checkpoints; resume only at completed four-response group/update boundaries.",
+    "loss": "Existing clipped GRPO response-mean loss, unchanged; no DAPO or additional optimization mechanism.",
+    "lora": {"rank": 8, "alpha": 16, "dropout": 0.0, "initialization_seed": 20261208},
+    "adamw": {"learning_rate": 0.00001, "betas": [0.9, 0.999], "epsilon": 1e-8, "weight_decay": 0.0},
+    "sampling_details": {"temperature": 0.7, "per_turn_sampled_token_limit": 48,
+      "attempt_seed_formula": "42 + task_seed * 4096 + attempt_index * 256"}
+  },
+  "cohorts": {
+    "training": {
+      "seeds": [61000, 61001, 61002, 61003, 61004, 61005, 61006, 61007, 61008, 61009, 61010, 61011, 61012, 61013, 61014, 61015],
+      "tasks_per_family": 4,
+      "ordered_dataset_fingerprints_sha256": "2362000df7d46f0427e06329faf1cd13b48184c0eb868a8f279b854091021116"
+    },
+    "development": {
+      "seeds": [62000, 62001, 62002, 62003, 62004, 62005, 62006, 62007],
+      "tasks_per_family": 2,
+      "ordered_dataset_fingerprints_sha256": "f3ab33fd5ea892ad7832b7275339475d576160c953027198dce81240214fac06"
+    },
+    "holdout": {
+      "seeds": [63000, 63001, 63002, 63003, 63004, 63005, 63006, 63007, 63008, 63009, 63010, 63011, 63012, 63013, 63014, 63015, 63016, 63017, 63018, 63019, 63020, 63021, 63022, 63023, 63024, 63025, 63026, 63027, 63028, 63029, 63030, 63031],
+      "tasks_per_family": 8,
+      "ordered_dataset_fingerprints_sha256": "81c23dbfc59d031531c636d06db66912b4f2d311fb00fd3e8e8e19e61dc203fb",
+      "access": "Initial-policy holdout evaluation is stored sealed at G1. Before G3, only a separate token-count sidecar is used for expenditure accounting; accuracy/reward outcomes are not used or reported. Final trained-arm holdout evaluation occurs only at G3."
+    },
+    "isolation": "All cohorts are deterministic, balanced across the four task families, content-disjoint from each other and prior experiments. Historical sealed holdout artifacts are not read."
+  },
+  "gate_1_feasibility_and_continuation": {
+    "G1_runs": "Four cumulative training groups per arm; initial policy evaluated once on development and sealed holdout; both trained arms evaluated on the same eight development tasks.",
+    "report": [
+      "Model-generated broad and targeted retrieval counts.",
+      "Successful early submissions and episode lengths.",
+      "Successful sibling cumulative-cost variation.",
+      "Same-group, same-trajectory SOL/LCE normalized advantage differences and successful-sibling ranking reversals.",
+      "Nonzero gradient updates and checkpoint hashes/state integrity.",
+      "Initial and trained development accuracy, per-family outcomes, and cumulative logical input/output/total inference tokens.",
+      "Measured stage/cumulative runtime, estimated remaining runtime and compute cost."
+    ],
+    "continue_only_if": [
+      "Both arms have four complete groups, finite gradients, four completed optimizer updates, and at least one nonzero-gradient update per arm; intact protocol-bound adapter/AdamW/RNG checkpoints; and passing generated/evaluation behavior-logprob parity checks.",
+      "At least two distinct training task groups, pooled across source arms but counted once per task seed, have max absolute SOL-vs-LCE normalized advantage difference >= 0.01, and at least one successful-sibling pair has a strict SOL/LCE ranking reversal.",
+      "Projected cumulative runtime is within six hours.",
+      "The coarse development harm screen is not triggered: SOL-only successes >= 3 and LCE-only successes == 0. Small accuracy differences are descriptive and never establish efficacy."
+    ],
+    "accuracy_outperformance_required": false,
+    "failure_classification": "Missing objective contrast is inconclusive feasibility, not evidence of algorithm failure. No gate runs automatically; owner authorization is required before each next gate."
+  },
+  "G2_G3_continuation": {
+    "G2": "After eight cumulative groups per arm, continue only with at least four distinct task groups meeting the 0.01 advantage-difference criterion, at least two successful-sibling ranking reversals, and at least two nonzero-gradient updates per arm cumulatively; all parity/checkpoint/resource gates must pass and no coarse development harm screen may trigger. Development accuracy differences remain descriptive.",
+    "G3": "After 16 cumulative groups per arm, evaluate both trained arms on all 32 held-out tasks; initial-policy held-out result may then be unsealed. No automatic advancement."
+  },
+  "evaluation": {
+    "decoding": "Greedy, identical paired task seeds and prompt/environment settings.",
+    "metrics": ["accuracy", "per-family accuracy", "input tokens", "sampled output tokens", "total inference tokens", "tokens per correct task including failed-task tokens", "retrieval coverage", "calculation completion", "paired outcomes"],
+    "interpretation": "One training seed per arm; development results are feasibility/harm diagnostics, not efficacy evidence."
+  },
+  "limits": {
+    "gpu": "L4",
+    "per_invocation_timeout_seconds": 21600,
+    "cumulative_runtime_seconds": 21600,
+    "retries": 0,
+    "max_turns_per_episode": 6,
+    "context_tokens": 2048,
+    "max_sampled_tokens_per_turn": 48,
+    "max_sampled_output_tokens": 76032,
+    "derivation": "264 episodes maximum: 128 training, 40 initial-policy (8 development + 32 sealed holdout), 32 G1/G2 trained development, and 64 G3 trained holdout; 264 * 6 * 48 = 76032 sampled output tokens."
+  },
+  "runtime_estimate": {
+    "historical_seconds_per_episode": 20.883333333333333,
+    "projection_multiplier": 1.5,
+    "future_stage_startup_reserve_seconds": 600,
+    "planned_full_experiment_seconds": 9470,
+    "planning_estimated_compute_usd": 2.62,
+    "basis": "Measured historical V4 runtime of 5012 seconds / 240 episodes; 1.5x throughput allowance plus 600 seconds for each of the two later staged invocations. Estimate only; six-hour cumulative runtime cap is enforced."
+  },
+  "result_namespace": "/results/knowledge-work-lce-projection-v1",
+  "historical_namespace_preserved": "/results/knowledge-work-lce-v2"
+}

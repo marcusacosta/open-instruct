@@ -1,0 +1,105 @@
+{
+  "protocol": "knowledge-work-lce-initial-policy-qualification-v1",
+  "purpose": "Inference-only initial-policy qualification before any LCE or SOL optimizer update.",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "environment": {
+    "implementation": "open_instruct.knowledge_work_lce_redesign.ProjectedAnalysisEnv",
+    "fingerprint_sha256": "792c3f572be163483a1a2393dbb62149aca2518d40c576fe3db9383263af8ffd",
+    "source_fingerprint_inputs": [
+      "DataAnalysisEnv implementation and prerequisite behavior",
+      "ProjectedAnalysisEnv retrieval projection and parsing behavior",
+      "neutral projected-environment prompt"
+    ],
+    "prerequisites": "In this qualification environment, early submission is accepted only after trusted retrieval and calculation verification. Missing retrieval/calculation prerequisites receive actionable feedback. Invalid calculation arguments receive operation-specific schema feedback.",
+    "reward_and_objectives": "Existing binary terminal correctness, SOL, LCE, and all GRPO mathematics are unchanged."
+  },
+  "cohort": {
+    "seeds": [64000, 64001, 64002, 64003, 64004, 64005, 64006, 64007, 64008, 64009, 64010, 64011, 64012, 64013, 64014, 64015],
+    "tasks": 16,
+    "tasks_per_family": 4,
+    "ordered_dataset_fingerprints_sha256": "e4c18165eb3186ce4baeeba1c3bfef2df51b310192a7956bf9c662b2f56f2d8b",
+    "prior_cohort_fingerprints_sha256": "729680ec5ba6aeb3e4220c32fc8df136400d2365f1c1d115ed21ecf6881a78c7",
+    "content_disjointness": "Verified against current feasibility, training, development, and held-out cohorts; archived protocol cohorts; and the prior projected-retrieval LCE training/development/holdout cohorts."
+  },
+  "stages": {
+    "A": {
+      "seeds": [64000, 64001, 64002, 64003, 64004, 64005, 64006, 64007],
+      "tasks": 8,
+      "tasks_per_family": 2,
+      "attempts_per_task": 4,
+      "trajectories": 32,
+      "ordered_dataset_fingerprints_sha256": "3fb46fa976ec86cb2c2d11def4170383fde20fc029e9b564fcf8907b1397f09f"
+    },
+    "B": {
+      "seeds": [64008, 64009, 64010, 64011, 64012, 64013, 64014, 64015],
+      "tasks": 8,
+      "tasks_per_family": 2,
+      "attempts_per_task": 4,
+      "trajectories": 32,
+      "ordered_dataset_fingerprints_sha256": "fce1e1cc124a27ebd079812a9cb38e8fc8e76eb7a4113ad867899a8741ba3186"
+    },
+    "authorization": "Run Stage A only first. Stage B is a separate manual invocation and is blocked unless persisted Stage A competence criteria pass. A failed/incomplete stage is never automatically repeated."
+  },
+  "stage_a_competence_screen": {
+    "minimum_successful_tasks": 4,
+    "minimum_successful_trajectories": 8,
+    "minimum_verified_calculation_trajectories": 16,
+    "parity": "All 32 trajectories must pass existing behavior-logprob parity thresholds."
+  },
+  "full_qualification_criteria": {
+    "minimum_successful_tasks": 8,
+    "minimum_successful_trajectories": 16,
+    "minimum_complete_retrieval_trajectories": 32,
+    "minimum_broad_retrieval_actions": 4,
+    "minimum_targeted_retrieval_actions": 4,
+    "minimum_retrieval_families": 2,
+    "minimum_cost_spread_groups": 2,
+    "minimum_successful_cost_spread_fraction": 0.1,
+    "minimum_objective_contrast_groups": 2,
+    "minimum_normalized_advantage_difference": 0.01,
+    "minimum_successful_sibling_ranking_reversals": 1,
+    "parity": "All 64 trajectories must pass the existing mean-absolute-error <= 0.05 and maximum-absolute-error <= 0.25 thresholds.",
+    "classification": "Insufficient coverage or objective contrast is inconclusive feasibility, not evidence of algorithm failure."
+  },
+  "sampling_and_limits": {
+    "group_size": 4,
+    "sampling_seed_formula": "42 + task_seed * 4096 + attempt_index * 256",
+    "temperature": 0.7,
+    "max_context_tokens": 2048,
+    "max_decoder_turns_per_trajectory": 6,
+    "max_sampled_tokens_per_turn": 48,
+    "max_aggregate_sampled_tokens": 18432,
+    "optimizer_updates": 0,
+    "model_and_prompt": "Pinned model and neutral projected-environment prompt; no efficiency hints or retrieval preferences.",
+    "heldout_access": "No sealed held-out task content, predictions, or metrics may be accessed."
+  },
+  "execution": {
+    "gpu": "L4",
+    "cpu_cores": 4,
+    "memory_gib": 8,
+    "region": "unpinned",
+    "modal_retries": 0,
+    "per_stage_timeout_seconds": 1345,
+    "cumulative_runtime_cap_seconds": 2700,
+    "artifact_namespace": "/results/lce-inference-qualification-v1",
+    "persistence": "Persist each completed trajectory and commit the Modal volume before continuing; never overwrite or regenerate an existing attempt.",
+    "estimated_usd_per_second": 0.00027616,
+    "estimated_runtime_seconds": 1930,
+    "estimated_gpu_compute_usd": 0.533,
+    "estimated_total_compute_usd_including_cpu_preflight": 0.539,
+    "maximum_estimated_gpu_compute_usd_at_runtime_cap": 0.743,
+    "cpu_preflight": "2 CPU cores, 4 GiB, 180-second cap; estimated maximum $0.0063 at historical rates.",
+    "maximum_estimated_total_compute_usd_including_cpu_preflight": 0.7492,
+    "budget_note": "The $0.75 amount is an estimate based on historical effective L4/CPU/memory rates, not a guaranteed billing ceiling."
+  },
+  "measurements": [
+    "Initial-policy trajectory/task accuracy and per-family accuracy",
+    "Required-row retrieval completion, verified calculation completion, and milestone evidence",
+    "Broad and targeted retrieval actions and family coverage",
+    "Successful sibling cumulative input/output/total inference cost distributions",
+    "Same-group SOL/LCE normalized advantages, objective-contrast groups, and successful-sibling cost-ranking reversals",
+    "Per-trajectory parity, truncation, invalid actions, token counts, runtime, and estimated cost"
+  ],
+  "historical_artifacts": "All prior protocols, LCE G1 artifacts, and sealed holdouts are preserved and not reused as qualification evidence."
+}

@@ -782,7 +782,8 @@ def rollout(model: nn.Module, tokenizer: Any, task: AnalysisTask, *, seed: int,
             max_turns: int = MAX_TURNS, context_limit: int = MAX_CONTEXT_TOKENS,
             greedy: bool = False, env_factory: Callable[[AnalysisTask], Any] = DataAnalysisEnv,
             prompt: str = PROMPT, allow_early_submit: bool = False,
-            profile_timing: bool = False) -> dict[str, Any]:
+            profile_timing: bool = False,
+            after_turn: Callable[..., bool] | None = None) -> dict[str, Any]:
     prior_mode = model.training
     model.eval()
     device = next(model.parameters()).device
@@ -819,6 +820,8 @@ def rollout(model: nn.Module, tokenizer: Any, task: AnalysisTask, *, seed: int,
             timing["parity_scoring_seconds"] += time.perf_counter() - phase_started
         turns.append(turn)
         messages.extend([{"role": "assistant", "content": turn["text"]}, {"role": "user", "content": observation}])
+        if after_turn is not None and after_turn(turn, done=done):
+            break
         if done:
             break
     prediction = parse_numeric_answer(

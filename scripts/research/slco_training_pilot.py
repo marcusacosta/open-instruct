@@ -9,11 +9,12 @@ from dataclasses import asdict, dataclass
 from time import perf_counter_ns
 
 import torch
-from scripts.research.slco_cpu_preflight import archived_transition, informational_redundancy_stop
+from scripts.research.slco_cpu_preflight import KWA_SLCO_RULE, archived_transition
 from scripts.research.slco_shadow_collect import COLLECTION_SEEDS, RESERVED_SEEDS
 
 from open_instruct import cdpo_stage1
 from open_instruct import knowledge_work_v3 as kw
+from open_instruct.slco import SLCOController
 
 
 @dataclass(frozen=True)
@@ -30,22 +31,21 @@ class RolloutController:
     """Consumes completed public transitions incrementally, before the next action."""
 
     def __init__(self, active: bool):
-        self.active = active
-        self.history = []
-        self.first_stop = None
+        self.controller = SLCOController(KWA_SLCO_RULE, mode="active" if active else "shadow")
         self.controller_ns = 0
+
+    @property
+    def history(self):
+        return self.controller.history
+
+    @property
+    def first_stop(self):
+        return self.controller.first_stop
 
     def after_turn(self, turn, *, done: bool) -> bool:
         started = perf_counter_ns()
         try:
-            self.history.append(archived_transition(turn))
-            if self.first_stop is not None or done:
-                return False
-            count = len(self.history)
-            if informational_redundancy_stop(tuple(self.history), count):
-                self.first_stop = count
-                return self.active
-            return False
+            return self.controller.observe(archived_transition(turn), done=done)
         finally:
             self.controller_ns += perf_counter_ns() - started
 

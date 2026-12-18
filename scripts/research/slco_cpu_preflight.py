@@ -8,7 +8,6 @@ after a decision has been made, for scoring precision and productive work saved.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import re
@@ -17,6 +16,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from open_instruct.slco import PublicTransition, RepeatedTransitionRule, transition_signature
 
 DEFAULT_HARD_BUDGET = 40.0
 DEFAULT_SOFT_BUDGET = 16.0
@@ -32,17 +33,13 @@ KWA_PUBLIC_CONTRACT = {
     "submit": "binary terminal correctness is available at task completion",
     "generic_per_transition_negative_progress": False,
 }
-_VOLATILE_KEYS = {"episode_id", "request_id", "receipt_id", "trace_id", "timestamp", "created_at"}
-_RECEIPT_TEXT = re.compile(r"\b(?:receipt|request)[-_ ]?id\s*[:=#]\s*[A-Za-z0-9_-]+", re.IGNORECASE)
 _ISSUED_RECEIPT = re.compile(r" \[receipt:(?:[0-9a-f]{64}|[0-9]+)\]$")
 
 
 @dataclass(frozen=True)
-class PublicEvidence:
+class PublicEvidence(PublicTransition):
     """One observed transition; no future or fixture-outcome fields are accepted."""
 
-    action: Any
-    observation: Any
     progress: float | None
     progress_verified: bool
     cost: float = 1.0
@@ -55,33 +52,6 @@ class Fixture:
     # Evaluation-only labels. Never passed to termination_decision.
     productive_after: int | None
     regression_is_recoverable: bool | None = None
-
-
-def _canonical(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {
-            str(key): _canonical(item)
-            for key, item in sorted(value.items(), key=lambda pair: str(pair[0]))
-            if str(key).lower() not in _VOLATILE_KEYS
-        }
-    if isinstance(value, (list, tuple)):
-        return [_canonical(item) for item in value]
-    if isinstance(value, str):
-        return _RECEIPT_TEXT.sub("<receipt-id>", " ".join(value.split()))
-    if isinstance(value, float):
-        return round(value, 10)
-    return value
-
-
-def transition_signature(evidence: PublicEvidence) -> str:
-    """Stable hash of public action/result semantics, excluding ephemeral IDs."""
-    payload = json.dumps(
-        {"action": _canonical(evidence.action), "observation": _canonical(evidence.observation)},
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def transition_novelty(window: Iterable[PublicEvidence]) -> float:
@@ -450,26 +420,26 @@ def archived_transition(turn: dict[str, Any]) -> PublicEvidence:
     return PublicEvidence(action, observation, None, False, float(len(sample)))
 
 
-def informational_redundancy_stop(history: tuple[PublicEvidence, ...], turn_count: int) -> bool:
-    """Frozen shadow predicate: four identical unavailable calculations.
-
-    It establishes repeated information, not absence of task progress. Since
-    calculate is read-only over the retrieved rows, no retrieval may occur in
-    the window. The public response must match the exact contract string.
-    """
-    if turn_count < KWA_SOFT_TURNS + 1 or turn_count >= KWA_HARD_TURNS or len(history) < DEFAULT_WINDOW:
-        return False
-    window = history[-DEFAULT_WINDOW:]
-    first = window[0]
-    if not all(
+def _unavailable_calculation(item: PublicTransition) -> bool:
+    return (
         isinstance(item.action, dict)
         and item.action.get("tool") == "calculate"
-        and item.action.get("arguments") == first.action.get("arguments")
         and item.observation == "Calculation unavailable."
-        for item in window
-    ):
-        return False
-    return len({transition_signature(item) for item in window}) == 1
+    )
+
+
+KWA_SLCO_RULE = RepeatedTransitionRule(
+    eligible=_unavailable_calculation,
+    window=DEFAULT_WINDOW,
+    first_turn=KWA_SOFT_TURNS + 1,
+    turn_limit=KWA_HARD_TURNS,
+    action_key=lambda item: item.action.get("arguments"),
+)
+
+
+def informational_redundancy_stop(history: tuple[PublicEvidence, ...], turn_count: int) -> bool:
+    """Apply the frozen KWA policy to a public prefix."""
+    return KWA_SLCO_RULE(history, turn_count)
 
 
 def replay_archive(path: Path) -> dict[str, Any]:

@@ -25,6 +25,7 @@ IMAGE_ID = "im-Aym0mCxKYz0B3AjU2FlVHf"
 IMAGE = modal.Image.from_id(IMAGE_ID)
 FILES = [
     "open_instruct/knowledge_work_v3.py",
+    "open_instruct/slco.py",
     "open_instruct/incorrect_signal_recovery.py",
     "open_instruct/cdpo_stage1.py",
     "scripts/research/slco_training_pilot.py",
@@ -143,6 +144,7 @@ def staged_evaluation(run_id: str, manifest: dict, review: str, app_id: str):
 def local_manifest():
     subprocess.run(
         [sys.executable, "-m", "pytest", "-q",
+         "open_instruct/test_slco.py",
          "scripts/research/test_slco_cpu_preflight.py",
          "scripts/research/test_slco_shadow_collect.py",
          "scripts/research/test_slco_training_pilot.py",

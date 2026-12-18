@@ -21,7 +21,7 @@ def make_manifest(protocol, image_id):
     files = ("scripts/research/slco_staged_pilot.py", "scripts/research/slco_training_pilot.py",
              "scripts/research/slco_cpu_preflight.py", "scripts/research/slco_modal_worker.py",
              "scripts/research/slco_shadow_collect.py", "open_instruct/knowledge_work_v3.py",
-             "open_instruct/cdpo_stage1.py", "open_instruct/incorrect_signal_recovery.py")
+             "open_instruct/cdpo_stage1.py", "open_instruct/incorrect_signal_recovery.py", "open_instruct/slco.py")
     sources = {name: hashlib.sha256((repo / name).read_bytes()).hexdigest() for name in files}
     return dict(protocol=protocol, image_id=image_id, sources=sources, regression_termination="disabled",
                 training_cap_ns=pilot.TRAIN_NS, matching_tolerance_ns=MATCH_TOLERANCE_NS,

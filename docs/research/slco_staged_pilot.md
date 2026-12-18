@@ -1,5 +1,7 @@
 # Staged SLCO pilot
 
+This is the KWA reference integration of the [standalone SLCO method](../algorithms/slco.md).
+
 Use a new staged run ID. The interrupted legacy run remains under `/slco/training/slco-g1-paired-v2`. Staged runs use `/slco/staged/<run-id>` and leave the legacy artifacts intact.
 
 The experiment compares outcome-only Standard G=1 against SLCO from the same pinned base model and initial adapter. Both arms use the same optimizer, exposure order, seed schedule, native outcome reward, and learner. Standard records shadow stops and continues. SLCO can stop only on the frozen informational-redundancy predicate, and a stopped rollout receives the native unsubmitted outcome. Regression termination is disabled. The 32 held-out tasks are disjoint from training, discovery, and the declared reserved cohorts. Evaluation uses the same seeds and ordinary unassisted inference for both adapters.
@@ -8,7 +10,7 @@ The experiment compares outcome-only Standard G=1 against SLCO from the same pin
 
 The completed `slco-g1-staged-v1` evaluation recorded **8/32 correct for SLCO** and **5/32 for Standard G=1**. Both arms answered five tasks correctly, SLCO alone answered three correctly, and both missed 24. Training used 561.281 measured seconds for SLCO and 552.423 for Standard, an 8.858-second gap. The arms completed 22 and 21 exposures, respectively. SLCO stopped four rollouts, and Standard recorded four shadow stop boundaries. Estimated total container compute was $0.774. The report did not include posted billing.
 
-This is one paired pilot on one model, training seed, and held-out cohort. The three discordant tasks are too few to establish a general performance improvement. The comparison matches training time, so the arms can see different numbers of exposures. The evaluation used ordinary inference without the stopping controller. The [completed Modal evaluation](https://modal.com/apps/bettorca-llc/main/ap-wsKSuFNEIQqvZf6cHv4OJj) used the frozen run sources before this branch's packaging and lint edits.
+This is one paired pilot on one model, training seed, and held-out cohort. The three discordant tasks are too few to establish a general performance improvement. The comparison matches training time, so the arms can see different numbers of exposures. The evaluation used ordinary inference without the stopping controller. The [completed Modal evaluation](https://modal.com/apps/bettorca-llc/main/ap-wsKSuFNEIQqvZf6cHv4OJj) used the frozen run sources before this branch's standalone extraction and packaging edits.
 
 ## Cost and matching
 
